@@ -30,7 +30,7 @@ Inspired by Apple's iOS/macOS dark mode, Liquid Glass translucent controls, and 
 
 ### Tactile Elements
 - **Floating Liquid Glass Dock / Nav:** Translucent pill dock floating at the bottom on mobile and centered in the top header on desktop.
-- **Playable Front Page (Zero Bento Grid, Zero Menu):** The Hub drops static boxed grids and vertical lists in favor of a live playable *This-or-That* duel right above the fold (0 clicks to start), followed by a horizontal swipeable editorial chapter strip for *Top-10*, *QOTD*, *Draft Builder*, and *Lineup Builder*.
+- **Playable Front Page + All-Visible Editorial Spread (Zero Bento Grid):** The Hub drops boxed card grids, vertical list rows, and hidden horizontal carousels so **all 5 modes are visible at once** — a live playable *This-or-That* duel above the fold, followed by an open hairline-divided newspaper spread for *Top-10*, *QOTD*, *Draft Builder*, and *Lineup Builder*.
 - **Segmented Controls:** iOS-style pill segments for `Top-10 | QOTD`, Quick-Fill filters, and friend counts.
 - **Referee Cards as Lives:** Clean rounded yellow/red card indicators in *Top-10*.
 - **Clean Vertical Pitch:** Muted deep slate-emerald turf, razor-thin hairline pitch markings, and minimalist geometric jersey pins with crisp white nameplates.
@@ -42,9 +42,11 @@ Inspired by Apple's iOS/macOS dark mode, Liquid Glass translucent controls, and 
   - **Mobile:** Floating bottom glass pill dock with **5 clean tabs**: `Hub`, `Daily`, `Duels`, `Draft`, `Lineup`.
   - **Desktop:** Floating centered glass pill nav in the sticky header with the same 5 destinations.
 - **Top Header:** Minimal brand crest + title on the left; compact **Personal Leaderboard** trophy pill on the right (opens a native `<dialog>` slide-over sheet).
-- **Hub Layout (Playable Front Page + Horizontal Editorial Chapters):**
+- **Hub Layout (Playable Front Page + All-Visible Newspaper Spread):**
   - **Above the fold:** Minimalist editorial masthead (*Instrument Serif* headline + monospace Matchday date & live streak counters) leading directly into a **live playable This-or-That duel** (0-click start).
-  - **Below the fold:** A horizontal `scroll-snap` **Editorial Chapters** strip showcasing *Daily Top-10*, *Question of the Day*, *Blind Draft Builder*, and *Lineup Builder* with large *Instrument Serif* titles and live mini visual previews (no bento grid, no vertical list).
+  - **Below the fold (All 4 remaining games visible at once, zero boxes):**
+    - *Daily Twin Column (`|` hairline divider):* **Daily Top-10** (left) and **Question of the Day** (right) rendered cleanly on the open canvas.
+    - *Anytime Twin Column (`|` hairline divider):* **Blind Draft Builder** (left) and **Lineup Builder** (right) rendered cleanly on the open canvas.
 
 ---
 

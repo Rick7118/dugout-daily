@@ -41,6 +41,7 @@ body {
   margin: 0;
   padding: 0;
   min-block-size: 100dvh;
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -187,21 +188,22 @@ dialog.mh-modal[open] {
 .top-header-inner {
   max-inline-size: 1080px;
   margin-inline: auto;
-  padding: 0.7rem 1.15rem;
+  padding: 0.6rem 0.9rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.65rem;
 }
 
 .brand-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   background: none;
   border: 0;
   padding: 0.15rem 0;
   text-align: left;
+  min-inline-size: 0;
 }
 
 .brand-crest {
@@ -229,6 +231,12 @@ dialog.mh-modal[open] {
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-muted);
+}
+
+@media (max-width: 379px) {
+  .brand-sub {
+    display: none;
+  }
 }
 
 /* Desktop Floating Liquid Glass Segmented Nav */
@@ -300,19 +308,19 @@ dialog.mh-modal[open] {
 .mobile-bottom-nav {
   position: fixed;
   inset-inline: 0;
-  bottom: max(12px, env(safe-area-inset-bottom, 12px));
+  bottom: max(10px, env(safe-area-inset-bottom, 10px));
   margin-inline: auto;
-  width: min(440px, calc(100% - 24px));
+  width: min(440px, calc(100% - 20px));
   z-index: 40;
-  height: 62px;
-  padding: 0.25rem 0.35rem;
+  height: 60px;
+  padding: 0.25rem 0.3rem;
   border-radius: 999px;
-  background: rgba(24, 24, 30, 0.78);
+  background: rgba(24, 24, 30, 0.82);
   backdrop-filter: blur(26px) saturate(190%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: var(--specular-top), 0 14px 36px rgba(0, 0, 0, 0.55);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .mobile-nav-btn {
@@ -325,9 +333,11 @@ dialog.mh-modal[open] {
   border: 0;
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 500;
-  padding: 0.25rem;
+  padding: 0.2rem 0.15rem;
+  min-inline-size: 0;
+  white-space: nowrap;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -352,7 +362,7 @@ dialog.mh-modal[open] {
   width: 100%;
   max-inline-size: 1080px;
   margin-inline: auto;
-  padding: 1.5rem 1.15rem var(--dock-clearance);
+  padding: 1.15rem 0.9rem calc(var(--dock-clearance) + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 820px) {
@@ -366,11 +376,18 @@ dialog.mh-modal[open] {
   background: var(--bg-surface);
   backdrop-filter: blur(18px);
   border: 1px solid var(--border-hairline);
-  border-radius: 20px;
-  padding: 1.35rem;
+  border-radius: 18px;
+  padding: 1rem;
   position: relative;
   overflow: clip;
   box-shadow: var(--specular-top);
+}
+
+@media (min-width: 640px) {
+  .mh-card {
+    border-radius: 20px;
+    padding: 1.35rem;
+  }
 }
 
 .mh-card-interactive {
@@ -386,6 +403,8 @@ dialog.mh-modal[open] {
 /* Segmented Control (iOS-style) */
 .segmented-control {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
   padding: 0.22rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
@@ -514,10 +533,11 @@ dialog.mh-modal[open] {
 
 .mh-input {
   width: 100%;
+  min-inline-size: 0;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-hairline);
   border-radius: 12px;
-  padding: 0.65rem 0.95rem;
+  padding: 0.65rem 0.9rem;
   color: var(--text-primary);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -549,102 +569,95 @@ dialog.mh-modal[open] {
 }
 
 .frontpage-stats {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+}
+
+@media (min-width: 780px) {
+  .frontpage-stats {
+    display: flex;
+    align-items: center;
+    gap: 1.65rem;
+    width: auto;
+    flex-shrink: 0;
+  }
 }
 
 .frontpage-stage {
-  padding-block: 1.25rem 1.5rem;
+  padding-block: 1.25rem 1.75rem;
   border-top: 1px solid var(--border-hairline);
-  border-bottom: 1px solid var(--border-hairline);
 }
 
-.reel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+/* Open Editorial Newspaper Spread (All Games Visible at Once, Zero Boxes) */
+.editorial-spread-section {
+  border-top: 1px solid var(--border-strong);
+  padding-top: 1rem;
 }
 
-.reel-controls {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.reel-arrow-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
+.spread-pair {
   display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-primary);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  grid-template-columns: 1fr;
+  margin-top: 0.75rem;
 }
 
-.reel-arrow-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--border-strong);
+@media (min-width: 740px) {
+  .spread-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.editorial-reel {
-  display: flex;
-  gap: 1.15rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  padding-bottom: 0.5rem;
-}
-
-.editorial-reel::-webkit-scrollbar {
-  display: none;
-}
-
-.reel-chapter {
-  flex: 0 0 84%;
-  scroll-snap-align: start;
+.spread-col {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.15rem;
-  padding: 1.45rem;
-  border-radius: 22px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  box-shadow: var(--specular-top);
+  gap: 1rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
   text-align: left;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
+  transition: opacity 0.15s ease;
 }
 
-@media (min-width: 640px) {
-  .reel-chapter {
-    flex: 0 0 46%;
+@media (min-width: 740px) {
+  .spread-col {
+    padding: 1.35rem 1.75rem 1.35rem 0;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--border-hairline);
+  }
+
+  .spread-col:last-child {
+    padding: 1.35rem 0 1.35rem 1.75rem;
+    border-inline-end: 0;
   }
 }
 
-@media (min-width: 960px) {
-  .reel-chapter {
-    flex: 0 0 38%;
-  }
-}
-
-.reel-chapter:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-strong);
-  background: var(--bg-surface-hover);
-}
-
-.reel-chapter-title {
+.spread-col-title {
   font-family: var(--font-serif);
-  font-size: clamp(1.65rem, 2.8vw, 2.05rem);
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
   line-height: 1.04;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   font-weight: 400;
+}
+
+.spread-col:hover .spread-cta {
+  color: var(--accent-sky);
+  transform: translateX(3px);
+}
+
+.spread-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 
 /* Clue Ledger (QOTD progressive hairline rows) */
@@ -654,11 +667,36 @@ dialog.mh-modal[open] {
 
 .clue-row {
   display: grid;
-  grid-template-columns: 95px 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 0.25rem;
+  gap: 0.25rem 0.75rem;
+  padding: 0.8rem 0.15rem;
   border-bottom: 1px solid var(--border-hairline);
+}
+
+.clue-value {
+  grid-column: 1 / -1;
+}
+
+.clue-status {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+@media (min-width: 560px) {
+  .clue-row {
+    grid-template-columns: 130px 1fr auto;
+    padding: 0.85rem 0.25rem;
+  }
+
+  .clue-value {
+    grid-column: auto;
+  }
+
+  .clue-status {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 /* Grids */
@@ -703,21 +741,30 @@ dialog.mh-modal[open] {
 
 .top10-board {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+}
+
+@media (min-width: 410px) {
+  .top10-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    gap: 0.5rem;
+  }
 }
 
 .top10-slot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.4rem;
-  padding: 0.52rem 0.7rem;
+  gap: 0.35rem;
+  padding: 0.48rem 0.6rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--border-hairline);
   min-inline-size: 0;
-  min-block-size: 44px;
+  min-block-size: 42px;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -769,15 +816,25 @@ dialog.mh-modal[open] {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.15rem;
-  min-block-size: 195px;
-  padding: 1.5rem;
-  border-radius: 22px;
+  gap: 0.7rem;
+  min-block-size: 130px;
+  padding: 1.05rem 1.15rem;
+  border-radius: 20px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--specular-top);
   text-align: left;
+  min-inline-size: 0;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease;
+}
+
+@media (min-width: 720px) {
+  .duel-card {
+    gap: 1.15rem;
+    min-block-size: 195px;
+    padding: 1.5rem;
+    border-radius: 22px;
+  }
 }
 
 .duel-card:hover:not(:disabled) {
@@ -884,21 +941,23 @@ dialog.mh-modal[open] {
 }
 
 .jersey-svg {
+  width: clamp(26px, 7.5vw, 36px);
+  height: auto;
   transition: transform 0.15s ease;
 }
 
 .pitch-nameplate {
-  padding: 0.14rem 0.5rem;
+  padding: 0.12rem 0.4rem;
   border-radius: 999px;
   background: rgba(9, 9, 11, 0.88);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.18);
   font-weight: 600;
-  font-size: 0.72rem;
+  font-size: clamp(0.62rem, 2.3vw, 0.72rem);
   letter-spacing: -0.01em;
   color: var(--text-primary);
   white-space: nowrap;
-  max-inline-size: 92px;
+  max-inline-size: clamp(64px, 19vw, 92px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -936,11 +995,11 @@ dialog.mh-modal[open] {
   width: 100%;
   max-inline-size: 1080px;
   margin-inline: auto;
-  padding: 2.75rem 1.25rem var(--dock-clearance);
+  padding: 2.25rem 1rem calc(var(--dock-clearance) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 2.5rem;
+  gap: 2rem;
 }
 
 @media (min-width: 820px) {

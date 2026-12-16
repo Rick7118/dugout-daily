@@ -469,7 +469,7 @@ export function DraftBuilderView({ eloMap, onDraftCompleted }: DraftBuilderViewP
                 <input
                   type="search"
                   className="mh-input"
-                  style={{ flex: '1 1 220px' }}
+                  style={{ flex: '1 1 200px', minInlineSize: 0 }}
                   aria-label={`Search ${POSITION_LABELS[currentPos]} in database`}
                   placeholder={`Search ${currentPos} in database...`}
                   value={searchQuery}
@@ -518,7 +518,7 @@ export function DraftBuilderView({ eloMap, onDraftCompleted }: DraftBuilderViewP
               <Sparkles size={15} color="#FFD60A" aria-hidden="true" /> Quick-Fill All Remaining
             </button>
 
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {stepIdx < activePositions.length - 1 && (
                 <button
                   type="button"
@@ -734,8 +734,10 @@ export function DraftBuilderView({ eloMap, onDraftCompleted }: DraftBuilderViewP
                   onClick={() => setSelectedRevealIdx(row.memberIndex)}
                   style={{
                     display: 'flex',
+                    flexWrap: 'wrap',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: '0.4rem',
                     padding: '0.65rem 0.8rem',
                     borderRadius: '12px',
                     border: `1px solid ${selectedRevealIdx === row.memberIndex ? 'rgba(255, 255, 255, 0.35)' : 'var(--border-hairline)'}`,

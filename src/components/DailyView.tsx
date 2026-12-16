@@ -177,12 +177,6 @@ export function DailyView({
     }
   };
 
-  // Arrange 1-5 on left column, 6-10 on right column
-  const orderedTwoCol = [0, 1, 2, 3, 4].flatMap((rowIdx) => [
-    TOP10_PUZZLE.entries[rowIdx],
-    TOP10_PUZZLE.entries[rowIdx + 5],
-  ]);
-
   const progressPct = Math.round((top10.foundRanks.length / TOP10_PUZZLE.entries.length) * 100);
 
   return (
@@ -252,7 +246,8 @@ export function DailyView({
                 id="top10-guess"
                 type="text"
                 className="mh-input"
-                placeholder="Type a player name (e.g. Shearer, Henry)..."
+                style={{ flex: '1 1 0', minInlineSize: 0 }}
+                placeholder="Player name (e.g. Shearer)..."
                 value={top10Input}
                 onChange={(e) => setTop10Input(e.target.value)}
                 onKeyDown={(e) => {
@@ -290,9 +285,9 @@ export function DailyView({
             </div>
           )}
 
-          {/* Compact 2-Column Scoreboard (1-5 left, 6-10 right) */}
+          {/* Compact 2-Column Scoreboard (1-5 left, 6-10 right on >=410px; sequential 1-10 below) */}
           <div className="top10-board">
-            {orderedTwoCol.map((entry) => {
+            {TOP10_PUZZLE.entries.map((entry) => {
               const found = top10.foundRanks.includes(entry.rank);
               const showMissed = top10.finished && !found;
               return (
@@ -392,6 +387,7 @@ export function DailyView({
                 id="qotd-guess"
                 type="text"
                 className="mh-input"
+                style={{ flex: '1 1 0', minInlineSize: 0 }}
                 placeholder="Type player name..."
                 value={qotdInput}
                 onChange={(e) => setQotdInput(e.target.value)}
@@ -431,7 +427,7 @@ export function DailyView({
                     </span>
                   </div>
                   <div
-                    className={unlocked ? 'serif-font' : ''}
+                    className={`clue-value ${unlocked ? 'serif-font' : ''}`}
                     style={{
                       fontSize: unlocked ? '1.35rem' : '0.88rem',
                       color: unlocked ? 'var(--text-primary)' : 'var(--text-subtle)',
@@ -439,7 +435,7 @@ export function DailyView({
                   >
                     {unlocked ? hint.value : 'Locked until next miss'}
                   </div>
-                  <span className="mono-label" style={{ fontSize: '0.68rem', color: unlocked ? '#30D158' : 'var(--text-subtle)' }}>
+                  <span className="mono-label clue-status" style={{ fontSize: '0.68rem', color: unlocked ? '#30D158' : 'var(--text-subtle)' }}>
                     {unlocked ? 'OPEN' : 'LOCKED'}
                   </span>
                 </div>

@@ -308,7 +308,7 @@ export function LineupBuilderView({
 
         {/* Right Interactive Pitch */}
         <div className="mh-card" style={{ display: 'grid', gap: '0.75rem', justifyItems: 'center' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', flexWrap: 'wrap', gap: '0.45rem' }}>
             <span className="display-font" style={{ fontSize: '1.08rem' }}>
               {title || 'My Starting XI'} ({formation.name})
             </span>
@@ -371,6 +371,7 @@ export function LineupBuilderView({
             <input
               type="text"
               className="mh-input"
+              style={{ flex: '1 1 0', minInlineSize: 0 }}
               autoFocus
               value={slotInput}
               onChange={(e) => setSlotInput(e.target.value)}

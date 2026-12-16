@@ -61,8 +61,7 @@ export function VerticalPitch({ slots, onSlotClick, compact = false }: VerticalP
           >
             <svg
               className="jersey-svg"
-              width={compact ? 32 : 36}
-              height={compact ? 30 : 34}
+              style={compact ? { width: 'clamp(22px, 6.8vw, 32px)' } : undefined}
               viewBox="0 0 44 40"
               aria-hidden="true"
             >
