@@ -1,8 +1,12 @@
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import type { PlayerRatingRecord } from '../../shared/elo.ts';
 import { QOTD_PUZZLE, TOP10_PUZZLE } from '../data/daily';
+import { PLAYERS } from '../data/players';
 import type { DailyProgress, NavTab, PersonalStats, Player } from '../types';
 import type { EloVoteOutcome } from '../utils/elo';
 import { ThisOrThatView } from './ThisOrThatView';
+
+const PLAYERS_BY_ID: Record<string, Player> = Object.fromEntries(PLAYERS.map((p) => [p.id, p]));
 
 /** Optional subtle presenter line; keep empty until an active sponsor is booked. */
 const MATCHDAY_PRESENTER = '';
@@ -10,24 +14,26 @@ const MATCHDAY_PRESENTER = '';
 interface HubViewProps {
   dailyProgress: DailyProgress;
   stats: PersonalStats;
-  eloMap: Record<string, number>;
+  ratingsMap: Record<string, PlayerRatingRecord>;
   voteHistory: Record<string, [number, number]>;
   onRecordDuelVote: (
     playerA: Player,
     playerB: Player,
-    outcome: EloVoteOutcome,
+    optimisticOutcome: EloVoteOutcome,
     picked: 'A' | 'B'
-  ) => void;
+  ) => Promise<EloVoteOutcome> | EloVoteOutcome;
   onNavigate: (tab: NavTab, dailySubTab?: 'top10' | 'qotd') => void;
+  onOpenLeaderboard: () => void;
 }
 
 export function HubView({
   dailyProgress,
   stats,
-  eloMap,
+  ratingsMap,
   voteHistory,
   onRecordDuelVote,
   onNavigate,
+  onOpenLeaderboard,
 }: HubViewProps) {
   const top10State = dailyProgress.top10?.puzzleId === TOP10_PUZZLE.id ? dailyProgress.top10 : undefined;
   const qotdState = dailyProgress.qotd?.puzzleId === QOTD_PUZZLE.id ? dailyProgress.qotd : undefined;
@@ -71,12 +77,65 @@ export function HubView({
       {/* Above the Fold: Live Playable This-or-That Duel (0 Clicks to Play) */}
       <section className="frontpage-stage" aria-label="Live playable duel">
         <ThisOrThatView
-          eloMap={eloMap}
+          ratingsMap={ratingsMap}
           voteHistory={voteHistory}
           onRecordVote={onRecordDuelVote}
           stats={stats}
           embedded
+          onOpenLeaderboard={onOpenLeaderboard}
         />
+      </section>
+
+      {/* Live Global Elo Leaderboard Preview (Visible Right on the Hub) */}
+      <section className="editorial-spread-section" aria-labelledby="hub-elo-heading">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+          <h2 id="hub-elo-heading" className="mono-label" style={{ margin: 0, color: 'var(--text-primary)' }}>
+            GLOBAL ELO LEADERBOARD · LIVE TOP 8
+          </h2>
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ minBlockSize: '34px', padding: '0.25rem 0.85rem', fontSize: '0.8rem' }}
+            onClick={onOpenLeaderboard}
+          >
+            All {Object.keys(ratingsMap).length || 114} Players <ArrowRight size={13} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="leaderboard-ledger">
+          {Object.entries(ratingsMap)
+            .map(([id, rec]) => {
+              const player = PLAYERS_BY_ID[id];
+              return player ? { ...player, ...rec } : null;
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null)
+            .sort((a, b) => b.elo - a.elo)
+            .slice(0, 8)
+            .map((p, idx) => (
+              <div key={p.id} className="leaderboard-row">
+                <span className="mono-font" style={{ fontSize: '0.84rem', color: idx < 3 ? '#FFD60A' : 'var(--text-muted)', fontWeight: 700 }}>
+                  #{idx + 1}
+                </span>
+                <div style={{ minInlineSize: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {p.name}
+                  </div>
+                  <div className="mono-label" style={{ fontSize: '0.66rem' }}>
+                    {p.position} · {p.era}
+                  </div>
+                </div>
+                <div className="leaderboard-meta-desktop mono-label" style={{ fontSize: '0.7rem' }}>
+                  {p.league}
+                </div>
+                <div className="leaderboard-meta-desktop mono-font" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {p.wins}W–{p.losses}L
+                </div>
+                <span className="mono-font" style={{ fontSize: '0.94rem', fontWeight: 700, color: idx < 3 ? '#FFD60A' : 'var(--text-primary)' }}>
+                  {p.elo}
+                </span>
+              </div>
+            ))}
+        </div>
       </section>
 
       {/* Newspaper Spread 1: Daily Games (Open Columns, Zero Boxes, Visible Together) */}

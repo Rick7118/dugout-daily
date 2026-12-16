@@ -115,8 +115,6 @@ export interface PersonalStats {
   qotdStreak: number;
   qotdLastId: string | null;
   duelsVoted: number;
-  duelStreak: number;
-  duelBestStreak: number;
   draftsCompleted: number;
   lineupsExported: number;
 }

@@ -1,3 +1,8 @@
+import {
+  computeAsymmetricElo,
+  type AsymmetricDuelResult,
+  type PlayerRatingRecord,
+} from '../../shared/elo.ts';
 import type { Player } from '../types';
 
 export interface EloVoteOutcome {
@@ -7,53 +12,39 @@ export interface EloVoteOutcome {
   deltaLoser: number;
   crowdPctA: number;
   crowdPctB: number;
-  pickedMajority: boolean;
 }
 
 export function calculateDuelOutcome(
   playerA: Player,
   playerB: Player,
-  eloMap: Record<string, number>,
+  ratingsMap: Record<string, PlayerRatingRecord>,
   voteHistory: Record<string, [number, number]>,
   picked: 'A' | 'B',
   pairVoteCount: number
 ): EloVoteOutcome {
-  const eloA = eloMap[playerA.id] ?? playerA.baseElo;
-  const eloB = eloMap[playerB.id] ?? playerB.baseElo;
+  const winner = picked === 'A' ? playerA : playerB;
+  const loser = picked === 'A' ? playerB : playerA;
+  const winnerRec = ratingsMap[winner.id] ?? { elo: winner.baseElo, votes: 0, wins: 0, losses: 0 };
+  const loserRec = ratingsMap[loser.id] ?? { elo: loser.baseElo, votes: 0, wins: 0, losses: 0 };
 
-  // Expected score for A
-  const expectedA = 1 / (1 + Math.pow(10, (eloB - eloA) / 400));
-  const expectedB = 1 - expectedA;
-
-  // Spam-dampening: repeat votes on the same pair in a session decay K-factor
-  const baseK = 24;
-  const k = Math.max(4, Math.round(baseK / (1 + pairVoteCount * 0.75)));
-
-  const winnerIsA = picked === 'A';
-  const deltaA = Math.round(k * ((winnerIsA ? 1 : 0) - expectedA));
-  const deltaB = Math.round(k * ((winnerIsA ? 0 : 1) - expectedB));
-
-  // Seed virtual crowd baseline from Elo expectation + live user votes
   const pairKey = [playerA.id, playerB.id].sort().join('__');
-  const [votesFirst, votesSecond] = voteHistory[pairKey] ?? [0, 0];
-  const priorA = Math.round(expectedA * 20);
-  const priorB = 20 - priorA;
-  const aIsFirst = playerA.id < playerB.id;
-  const totalA = priorA + (aIsFirst ? votesFirst : votesSecond) + (winnerIsA ? 1 : 0);
-  const totalB = priorB + (aIsFirst ? votesSecond : votesFirst) + (winnerIsA ? 0 : 1);
-  const total = totalA + totalB;
-  const crowdPctA = Math.round((totalA / total) * 100);
-  const crowdPctB = 100 - crowdPctA;
+  const pairVotes = voteHistory[pairKey] ?? [0, 0];
 
-  const pickedMajority = winnerIsA ? crowdPctA >= crowdPctB : crowdPctB >= crowdPctA;
+  const res: AsymmetricDuelResult = computeAsymmetricElo(
+    winner,
+    loser,
+    winnerRec,
+    loserRec,
+    pairVotes,
+    pairVoteCount
+  );
 
   return {
-    winnerNewElo: winnerIsA ? eloA + deltaA : eloB + deltaB,
-    loserNewElo: winnerIsA ? eloB + deltaB : eloA + deltaA,
-    deltaWinner: winnerIsA ? deltaA : deltaB,
-    deltaLoser: winnerIsA ? deltaB : deltaA,
-    crowdPctA,
-    crowdPctB,
-    pickedMajority,
+    winnerNewElo: res.winnerNewElo,
+    loserNewElo: res.loserNewElo,
+    deltaWinner: res.deltaWinner,
+    deltaLoser: res.deltaLoser,
+    crowdPctA: picked === 'A' ? res.crowdPctWinner : res.crowdPctLoser,
+    crowdPctB: picked === 'B' ? res.crowdPctWinner : res.crowdPctLoser,
   };
 }

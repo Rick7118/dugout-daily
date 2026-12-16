@@ -354,6 +354,9 @@ dialog.mh-modal[open] {
   .mobile-bottom-nav {
     display: none;
   }
+  .mobile-only-rankings {
+    display: none;
+  }
 }
 
 /* Main Content */
@@ -843,14 +846,41 @@ dialog.mh-modal[open] {
   transform: translateY(-2px);
 }
 
-.duel-card.picked-win {
-  border-color: rgba(48, 209, 88, 0.55);
-  background: rgba(48, 209, 88, 0.09);
+.duel-card.picked-selected {
+  border-color: var(--accent-blue);
+  background: rgba(10, 132, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(10, 132, 255, 0.35);
 }
 
-.duel-card.picked-loss {
-  border-color: rgba(255, 69, 58, 0.5);
-  background: rgba(255, 69, 58, 0.08);
+/* Global Elo Leaderboard Ledger */
+.leaderboard-ledger {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 0.6rem 0.85rem;
+  padding: 0.78rem 0.25rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+@media (min-width: 640px) {
+  .leaderboard-row {
+    grid-template-columns: 52px 1.4fr 1fr auto auto;
+    padding: 0.82rem 0.5rem;
+  }
+}
+
+.leaderboard-meta-desktop {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .leaderboard-meta-desktop {
+    display: block;
+  }
 }
 
 .vs-badge {

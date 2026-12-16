@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Trophy, X, Flame, Swords, Layers, ClipboardList } from 'lucide-react';
+import { Trophy, X, Flame, Swords, Layers, ClipboardList, ArrowRight } from 'lucide-react';
+import type { PlayerRatingRecord } from '../../shared/elo.ts';
 import { PLAYERS } from '../data/players';
 import type { PersonalStats } from '../types';
 
@@ -7,14 +8,18 @@ interface PersonalLeaderboardDialogProps {
   open: boolean;
   onClose: () => void;
   stats: PersonalStats;
-  eloMap: Record<string, number>;
+  ratingsMap: Record<string, PlayerRatingRecord>;
+  totalGlobalVotes: number;
+  onOpenFullLeaderboard: () => void;
 }
 
 export function PersonalLeaderboardDialog({
   open,
   onClose,
   stats,
-  eloMap,
+  ratingsMap,
+  totalGlobalVotes,
+  onOpenFullLeaderboard,
 }: PersonalLeaderboardDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
@@ -30,7 +35,10 @@ export function PersonalLeaderboardDialog({
   }, [open]);
 
   const topEloPlayers = [...PLAYERS]
-    .map((p) => ({ ...p, elo: eloMap[p.id] ?? p.baseElo }))
+    .map((p) => {
+      const rec = ratingsMap[p.id];
+      return { ...p, elo: rec?.elo ?? p.baseElo, votes: rec?.votes ?? 0 };
+    })
     .sort((a, b) => b.elo - a.elo)
     .slice(0, 5);
 
@@ -67,7 +75,7 @@ export function PersonalLeaderboardDialog({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Trophy size={18} color="#FFD60A" aria-hidden="true" />
           <h2 id="personal-board-title" className="display-font" style={{ margin: 0, fontSize: '1.15rem' }}>
-            Personal Leaderboard
+            Personal Stats &amp; Global Top 5
           </h2>
         </div>
         <button
@@ -84,7 +92,7 @@ export function PersonalLeaderboardDialog({
 
       <div style={{ overflowY: 'auto', padding: '1.15rem', display: 'grid', gap: '0.9rem' }}>
         <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-          Saved locally in this browser. Beat your own streaks and high scores.
+          Your personal streaks are saved in this browser; global Elo rankings aggregate votes from everyone.
         </p>
 
         {/* Daily Games */}
@@ -100,7 +108,7 @@ export function PersonalLeaderboardDialog({
                 {stats.top10BestScore}/10
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                Streak {stats.top10Streak} • {stats.top10Played} played
+                Streak {stats.top10Streak} · {stats.top10Played} played
               </div>
             </div>
             <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.7rem', borderRadius: '12px' }}>
@@ -109,63 +117,36 @@ export function PersonalLeaderboardDialog({
                 {stats.qotdBestHints === null ? '—' : `${stats.qotdBestHints} hints`}
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                Streak {stats.qotdStreak} • {stats.qotdPlayed} played
+                Streak {stats.qotdStreak} · {stats.qotdPlayed} played
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* This-or-That Streak */}
-        <div className="mh-card" style={{ padding: '1rem', display: 'grid', gap: '0.65rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Swords size={16} color="#FFD60A" aria-hidden="true" />
-            <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>This-or-That Crowd Streak</span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', textAlign: 'center' }}>
-            <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.6rem', borderRadius: '12px' }}>
-              <div className="mono-font" style={{ fontSize: '1.2rem', fontWeight: 700, color: '#FFD60A' }}>
-                {stats.duelStreak}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Current</div>
-            </div>
-            <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.6rem', borderRadius: '12px' }}>
-              <div className="mono-font" style={{ fontSize: '1.2rem', fontWeight: 700, color: '#30D158' }}>
-                {stats.duelBestStreak}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Best</div>
-            </div>
-            <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '0.6rem', borderRadius: '12px' }}>
-              <div className="mono-font" style={{ fontSize: '1.2rem', fontWeight: 700 }}>
-                {stats.duelsVoted}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Votes</div>
             </div>
           </div>
         </div>
 
         {/* Activity Counts */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.6rem' }}>
-          <div className="mh-card" style={{ padding: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Layers size={17} color="#A1A1AA" aria-hidden="true" />
-            <div>
-              <div className="mono-font" style={{ fontSize: '1.15rem', fontWeight: 700 }}>{stats.draftsCompleted}</div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Drafts</div>
-            </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.55rem' }}>
+          <div className="mh-card" style={{ padding: '0.75rem', display: 'grid', gap: '0.25rem' }}>
+            <Swords size={15} color="#FFD60A" aria-hidden="true" />
+            <div className="mono-font" style={{ fontSize: '1.15rem', fontWeight: 700 }}>{stats.duelsVoted}</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Your votes</div>
           </div>
-          <div className="mh-card" style={{ padding: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <ClipboardList size={17} color="#A1A1AA" aria-hidden="true" />
-            <div>
-              <div className="mono-font" style={{ fontSize: '1.15rem', fontWeight: 700 }}>{stats.lineupsExported}</div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>XIs exported</div>
-            </div>
+          <div className="mh-card" style={{ padding: '0.75rem', display: 'grid', gap: '0.25rem' }}>
+            <Layers size={15} color="#A1A1AA" aria-hidden="true" />
+            <div className="mono-font" style={{ fontSize: '1.15rem', fontWeight: 700 }}>{stats.draftsCompleted}</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Drafts</div>
+          </div>
+          <div className="mh-card" style={{ padding: '0.75rem', display: 'grid', gap: '0.25rem' }}>
+            <ClipboardList size={15} color="#A1A1AA" aria-hidden="true" />
+            <div className="mono-font" style={{ fontSize: '1.15rem', fontWeight: 700 }}>{stats.lineupsExported}</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>XIs</div>
           </div>
         </div>
 
         {/* Live Global Elo Top 5 */}
-        <div className="mh-card" style={{ padding: '1rem', display: 'grid', gap: '0.55rem' }}>
+        <div className="mh-card" style={{ padding: '1rem', display: 'grid', gap: '0.6rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>Top 5 Global Elo</span>
-            <span className="broadcast-pill">Live</span>
+            <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>Global Top 5</span>
+            <span className="broadcast-pill mono-font">{totalGlobalVotes} global votes</span>
           </div>
           {topEloPlayers.map((p, idx) => (
             <div
@@ -174,7 +155,7 @@ export function PersonalLeaderboardDialog({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.42rem 0.65rem',
+                padding: '0.45rem 0.65rem',
                 borderRadius: '10px',
                 background: 'rgba(255, 255, 255, 0.04)',
                 fontSize: '0.86rem',
@@ -182,13 +163,24 @@ export function PersonalLeaderboardDialog({
             >
               <span>
                 <span className="mono-font" style={{ color: 'var(--text-muted)', marginInlineEnd: '0.5rem' }}>
-                  {idx + 1}
+                  #{idx + 1}
                 </span>
                 {p.name}
               </span>
               <span className="mono-font" style={{ color: '#FFD60A', fontWeight: 600 }}>{p.elo}</span>
             </div>
           ))}
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ width: '100%', marginTop: '0.2rem' }}
+            onClick={() => {
+              onClose();
+              onOpenFullLeaderboard();
+            }}
+          >
+            View Full Global Leaderboard <ArrowRight size={14} aria-hidden="true" />
+          </button>
         </div>
       </div>
     </dialog>

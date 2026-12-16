@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Home, CalendarDays, Swords, Layers, ClipboardList, Trophy, X } from 'lucide-react';
+import type { GlobalEloSnapshot, PlayerRatingRecord } from '../shared/elo.ts';
 import type { DailyProgress, NavTab, PersonalStats, Player } from './types';
 import type { EloVoteOutcome } from './utils/elo';
 import {
+  getOrCreateClientId,
   loadDailyProgress,
-  loadEloMap,
   loadPersonalStats,
+  loadRatingsMap,
   loadVoteHistory,
   saveDailyProgress,
-  saveEloMap,
   savePersonalStats,
+  saveRatingsMap,
   saveVoteHistory,
+  toEloMap,
 } from './utils/storage';
 import { PersonalLeaderboardDialog } from './components/PersonalLeaderboardDialog';
 import { HubView } from './components/HubView';
@@ -34,10 +37,13 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<NavTab>(sharedXi ? 'lineup' : 'hub');
   const [dailySubTab, setDailySubTab] = useState<'top10' | 'qotd'>('top10');
+  const [duelSubTab, setDuelSubTab] = useState<'duel' | 'leaderboard'>('duel');
+
   const [stats, setStats] = useState<PersonalStats>(loadPersonalStats);
   const [dailyProgress, setDailyProgress] = useState<DailyProgress>(loadDailyProgress);
-  const [eloMap, setEloMap] = useState<Record<string, number>>(loadEloMap);
+  const [ratingsMap, setRatingsMap] = useState<Record<string, PlayerRatingRecord>>(loadRatingsMap);
   const [voteHistory, setVoteHistory] = useState<Record<string, [number, number]>>(loadVoteHistory);
+  const [totalGlobalVotes, setTotalGlobalVotes] = useState<number>(0);
 
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -45,6 +51,37 @@ export function App() {
 
   const feedbackDialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
+  const clientIdRef = useRef<string>(getOrCreateClientId());
+
+  const eloMap = useMemo(() => toEloMap(ratingsMap), [ratingsMap]);
+
+  // Hydrate global Elo ratings from Vercel / Dev API on mount
+  useEffect(() => {
+    let active = true;
+    fetch('/api/elo', { cache: 'no-store' })
+      .then((res) => (res.ok ? (res.json() as Promise<GlobalEloSnapshot>) : null))
+      .then((data) => {
+        if (!active || !data?.ratings) return;
+        setRatingsMap((prev) => {
+          const merged = { ...prev, ...data.ratings };
+          saveRatingsMap(merged);
+          return merged;
+        });
+        if (data.pairVotes) {
+          setVoteHistory(data.pairVotes);
+          saveVoteHistory(data.pairVotes);
+        }
+        if (typeof data.totalVotes === 'number') {
+          setTotalGlobalVotes(data.totalVotes);
+        }
+      })
+      .catch(() => {
+        // Offline / static fallback uses cached ratings
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = feedbackDialogRef.current;
@@ -63,25 +100,88 @@ export function App() {
     saveDailyProgress(next);
   };
 
-  const handleRecordDuelVote = (
+  const handleRecordDuelVote = async (
     playerA: Player,
     playerB: Player,
-    outcome: EloVoteOutcome,
+    optimisticOutcome: EloVoteOutcome,
     picked: 'A' | 'B'
-  ) => {
-    const winnerId = picked === 'A' ? playerA.id : playerB.id;
-    const loserId = picked === 'A' ? playerB.id : playerA.id;
-    const nextElo = {
-      ...eloMap,
-      [winnerId]: outcome.winnerNewElo,
-      [loserId]: outcome.loserNewElo,
+  ): Promise<EloVoteOutcome> => {
+    const winner = picked === 'A' ? playerA : playerB;
+    const loser = picked === 'A' ? playerB : playerA;
+
+    // Increment personal vote count right away
+    updateStats({
+      ...stats,
+      duelsVoted: stats.duelsVoted + 1,
+    });
+
+    try {
+      const resp = await fetch('/api/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          winnerId: winner.id,
+          loserId: loser.id,
+          clientId: clientIdRef.current,
+        }),
+      });
+
+      if (resp.ok) {
+        const data = (await resp.json()) as {
+          ratings: Record<string, PlayerRatingRecord>;
+          pairVotes: Record<string, [number, number]>;
+          totalVotes: number;
+          outcome: {
+            winnerNewElo: number;
+            loserNewElo: number;
+            deltaWinner: number;
+            deltaLoser: number;
+            crowdPctWinner: number;
+            crowdPctLoser: number;
+          };
+        };
+        setRatingsMap(data.ratings);
+        saveRatingsMap(data.ratings);
+        setVoteHistory(data.pairVotes);
+        saveVoteHistory(data.pairVotes);
+        setTotalGlobalVotes(data.totalVotes);
+
+        return {
+          winnerNewElo: data.outcome.winnerNewElo,
+          loserNewElo: data.outcome.loserNewElo,
+          deltaWinner: data.outcome.deltaWinner,
+          deltaLoser: data.outcome.deltaLoser,
+          crowdPctA: picked === 'A' ? data.outcome.crowdPctWinner : data.outcome.crowdPctLoser,
+          crowdPctB: picked === 'B' ? data.outcome.crowdPctWinner : data.outcome.crowdPctLoser,
+        };
+      }
+    } catch {
+      // Fallback below if network/API unreachable
+    }
+
+    const winnerRec = ratingsMap[winner.id] ?? { elo: winner.baseElo, votes: 0, wins: 0, losses: 0 };
+    const loserRec = ratingsMap[loser.id] ?? { elo: loser.baseElo, votes: 0, wins: 0, losses: 0 };
+    const nextRatings: Record<string, PlayerRatingRecord> = {
+      ...ratingsMap,
+      [winner.id]: {
+        elo: optimisticOutcome.winnerNewElo,
+        votes: winnerRec.votes + 1,
+        wins: winnerRec.wins + 1,
+        losses: winnerRec.losses,
+      },
+      [loser.id]: {
+        elo: optimisticOutcome.loserNewElo,
+        votes: loserRec.votes + 1,
+        wins: loserRec.wins,
+        losses: loserRec.losses + 1,
+      },
     };
-    setEloMap(nextElo);
-    saveEloMap(nextElo);
+    setRatingsMap(nextRatings);
+    saveRatingsMap(nextRatings);
 
     const pairKey = [playerA.id, playerB.id].sort().join('__');
     const [vFirst, vSecond] = voteHistory[pairKey] ?? [0, 0];
-    const pickedFirst = winnerId < loserId;
+    const pickedFirst = winner.id < loser.id;
     const nextVotes: Record<string, [number, number]> = {
       ...voteHistory,
       [pairKey]: [vFirst + (pickedFirst ? 1 : 0), vSecond + (pickedFirst ? 0 : 1)],
@@ -89,13 +189,7 @@ export function App() {
     setVoteHistory(nextVotes);
     saveVoteHistory(nextVotes);
 
-    const nextStreak = outcome.pickedMajority ? stats.duelStreak + 1 : 0;
-    updateStats({
-      ...stats,
-      duelsVoted: stats.duelsVoted + 1,
-      duelStreak: nextStreak,
-      duelBestStreak: Math.max(stats.duelBestStreak, nextStreak),
-    });
+    return optimisticOutcome;
   };
 
   const navigate = (tab: NavTab, sub?: 'top10' | 'qotd') => {
@@ -127,25 +221,51 @@ export function App() {
               <button
                 key={id}
                 type="button"
-                className={`desktop-nav-btn ${activeTab === id ? 'active' : ''}`}
-                onClick={() => navigate(id)}
+                className={`desktop-nav-btn ${activeTab === id && !(id === 'duels' && duelSubTab === 'leaderboard') ? 'active' : ''}`}
+                onClick={() => {
+                  if (id === 'duels') setDuelSubTab('duel');
+                  navigate(id);
+                }}
                 aria-current={activeTab === id ? 'page' : undefined}
               >
                 <Icon size={16} aria-hidden="true" />
                 <span>{label}</span>
               </button>
             ))}
+            <button
+              type="button"
+              className={`desktop-nav-btn ${activeTab === 'duels' && duelSubTab === 'leaderboard' ? 'active' : ''}`}
+              onClick={() => {
+                setDuelSubTab('leaderboard');
+                navigate('duels');
+              }}
+            >
+              <Trophy size={15} aria-hidden="true" />
+              <span>Rankings</span>
+            </button>
           </nav>
 
           <div className="header-actions">
             <button
               type="button"
+              className="trophy-btn mobile-only-rankings"
+              onClick={() => {
+                setDuelSubTab('leaderboard');
+                navigate('duels');
+              }}
+              aria-label="Open Global Elo Leaderboard"
+            >
+              <Trophy size={15} color="#FFD60A" aria-hidden="true" />
+              <span>Rankings</span>
+            </button>
+            <button
+              type="button"
               className="trophy-btn"
               onClick={() => setLeaderboardOpen(true)}
-              aria-label="Open Personal Leaderboard"
+              aria-label="Open Personal Stats"
             >
-              <Trophy size={16} color="#F59E0B" aria-hidden="true" />
-              <span className="mono-font">{stats.duelBestStreak + stats.top10Streak}</span>
+              <span className="mono-font">{stats.duelsVoted}</span>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Stats</span>
             </button>
           </div>
         </div>
@@ -157,10 +277,14 @@ export function App() {
           <HubView
             dailyProgress={dailyProgress}
             stats={stats}
-            eloMap={eloMap}
+            ratingsMap={ratingsMap}
             voteHistory={voteHistory}
             onRecordDuelVote={handleRecordDuelVote}
             onNavigate={navigate}
+            onOpenLeaderboard={() => {
+              setDuelSubTab('leaderboard');
+              navigate('duels');
+            }}
           />
         )}
 
@@ -177,8 +301,11 @@ export function App() {
 
         {activeTab === 'duels' && (
           <ThisOrThatView
-            eloMap={eloMap}
+            ratingsMap={ratingsMap}
             voteHistory={voteHistory}
+            totalGlobalVotes={totalGlobalVotes}
+            activeSubTab={duelSubTab}
+            onChangeSubTab={setDuelSubTab}
             onRecordVote={handleRecordDuelVote}
             stats={stats}
           />
@@ -208,7 +335,10 @@ export function App() {
       {activeTab === 'hub' && (
         <MegaFooter
           onNavigate={navigate}
-          onOpenLeaderboard={() => setLeaderboardOpen(true)}
+          onOpenLeaderboard={() => {
+            setDuelSubTab('leaderboard');
+            navigate('duels');
+          }}
           onOpenFeedback={() => {
             setFeedbackSent(false);
             setFeedbackOpen(true);
@@ -232,12 +362,17 @@ export function App() {
         ))}
       </nav>
 
-      {/* Personal Leaderboard Slide-Over Drawer */}
+      {/* Personal Stats & Global Top 5 Drawer */}
       <PersonalLeaderboardDialog
         open={leaderboardOpen}
         onClose={() => setLeaderboardOpen(false)}
         stats={stats}
-        eloMap={eloMap}
+        ratingsMap={ratingsMap}
+        totalGlobalVotes={totalGlobalVotes}
+        onOpenFullLeaderboard={() => {
+          setDuelSubTab('leaderboard');
+          navigate('duels');
+        }}
       />
 
       {/* Suggest a Puzzle / Support / Partner Modal */}
@@ -259,8 +394,8 @@ export function App() {
           if (pressedOutsideRef.current && out) setFeedbackOpen(false);
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderBottom: '1px solid var(--border-card)' }}>
-          <h2 id="feedback-modal-title" className="display-font" style={{ margin: 0, fontSize: '1.35rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', borderBottom: '1px solid var(--border-hairline)' }}>
+          <h2 id="feedback-modal-title" className="display-font" style={{ margin: 0, fontSize: '1.25rem' }}>
             Feedback &amp; Partnerships
           </h2>
           <button
@@ -270,17 +405,17 @@ export function App() {
             onClick={() => setFeedbackOpen(false)}
             aria-label="Close Feedback Modal"
           >
-            <X size={18} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
         <div style={{ padding: '1rem', display: 'grid', gap: '0.75rem' }}>
           {feedbackSent ? (
-            <div className="mh-card" style={{ borderColor: '#22C55E', textAlign: 'center' }}>
-              <div className="display-font" style={{ fontSize: '1.3rem', color: '#22C55E' }}>
-                Note Logged!
+            <div className="mh-card" style={{ borderColor: '#30D158', textAlign: 'center' }}>
+              <div className="display-font" style={{ fontSize: '1.2rem', color: '#30D158' }}>
+                Note Logged
               </div>
               <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                Backend submission endpoint will connect here next.
+                Thank you — feedback endpoint will persist notes in the next update.
               </p>
             </div>
           ) : (
@@ -309,7 +444,7 @@ export function App() {
                 required
                 placeholder="Share a stat source, puzzle idea, or contact..."
               />
-              <button type="submit" className="btn-primary">
+              <button type="submit" className="btn-primary btn-blue">
                 Send Note
               </button>
             </form>
